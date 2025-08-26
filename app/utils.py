@@ -26,17 +26,18 @@ from typing import Dict, TYPE_CHECKING
 if TYPE_CHECKING:  # pragma: no cover - imported for type hints only
     from sqlmodel import Session
 
-from .database import get_feed_inputs, get_menu_inputs
-from .optimization import optimize_feed, optimize_menu
-
 
 def run_optimizations(session: "Session", persona: str) -> Dict[str, Dict[str, float]]:
     """Run both menu and feed optimizations and aggregate the results."""
 
-    try:  # Local import to avoid mandatory dependency at module import time
+    try:  # Local imports keep optional dependencies optional
         from sqlmodel import Session as SQLSession
+        from .database import get_feed_inputs, get_menu_inputs
+        from .optimization import optimize_feed, optimize_menu
     except ImportError as exc:  # pragma: no cover - depends on optional package
-        raise ImportError("sqlmodel is required to run optimizations") from exc
+        raise ImportError(
+            "run_optimizations requires SQLModel and related optional dependencies"
+        ) from exc
 
     if not isinstance(session, SQLSession):
         raise TypeError("session must be an instance of sqlmodel.Session")
