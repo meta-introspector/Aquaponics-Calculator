@@ -1,6 +1,4 @@
 from datetime import datetime, date
-
-from datetime import datetime
 import os
 from typing import List, Optional
 
@@ -17,7 +15,6 @@ from .models import (
     GrowthRecord,
     Ingredient,
     InventorySnapshot,
-    Species,
     StockBatch,
     WaterReading,
     WaterTarget,
@@ -25,8 +22,6 @@ from .models import (
 )
 
 from .les_client import LESClient
-from .models import (EventLog, FeedLog, GrowthRecord, Species,
-                     StockBatch, WaterReading, WaterTarget)
 
 from .optimization import optimize_feed, optimize_menu
 from .utils import run_optimizations
@@ -51,7 +46,8 @@ def create_reading(reading: WaterReading, session: Session = Depends(get_session
     target = session.exec(
         select(WaterTarget).where(
             WaterTarget.parameter == reading.parameter,
-            (WaterTarget.location == reading.location) | (WaterTarget.location == None)
+            (WaterTarget.location == reading.location)
+            | (WaterTarget.location.is_(None))
         )
     ).first()
     if target and (reading.value < target.min_value or reading.value > target.max_value):
