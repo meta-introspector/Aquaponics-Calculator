@@ -3,11 +3,13 @@ from typing import Dict, Optional
 from sqlmodel import SQLModel, Field
 from sqlalchemy import Column, JSON
 
+
 class Species(SQLModel, table=True):
     __tablename__ = "species"
     species_id: Optional[int] = Field(default=None, primary_key=True)
     common_name: str
     latin_name: Optional[str] = None
+
 
 class StockBatch(SQLModel, table=True):
     __tablename__ = "stock_batches"
@@ -18,6 +20,7 @@ class StockBatch(SQLModel, table=True):
     expected_yield_kg: Optional[float] = None
     yield_std_kg: Optional[float] = None
 
+
 class WaterTarget(SQLModel, table=True):
     __tablename__ = "water_targets"
     target_id: Optional[int] = Field(default=None, primary_key=True)
@@ -25,6 +28,7 @@ class WaterTarget(SQLModel, table=True):
     min_value: float
     max_value: float
     location: Optional[str] = None
+
 
 class WaterReading(SQLModel, table=True):
     __tablename__ = "water_readings"
@@ -34,12 +38,14 @@ class WaterReading(SQLModel, table=True):
     timestamp: datetime = Field(default_factory=datetime.utcnow)
     location: Optional[str] = None
 
+
 class FeedLog(SQLModel, table=True):
     __tablename__ = "feed_logs"
     feed_log_id: Optional[int] = Field(default=None, primary_key=True)
     batch_id: int = Field(foreign_key="stock_batches.batch_id")
     amount_g: float
     timestamp: datetime = Field(default_factory=datetime.utcnow)
+
 
 class GrowthRecord(SQLModel, table=True):
     __tablename__ = "growth_records"
@@ -48,12 +54,14 @@ class GrowthRecord(SQLModel, table=True):
     weight_avg_g: float
     timestamp: datetime = Field(default_factory=datetime.utcnow)
 
+
 class EventLog(SQLModel, table=True):
     __tablename__ = "event_logs"
     event_id: Optional[int] = Field(default=None, primary_key=True)
     reading_id: int = Field(foreign_key="water_readings.reading_id")
     message: str
     timestamp: datetime = Field(default_factory=datetime.utcnow)
+
 
 class SourceTag(SQLModel, table=True):
     __tablename__ = "source_tags"
@@ -69,11 +77,21 @@ class HumanFood(SQLModel, table=True):
     name: str
     source_tag_id: Optional[int] = Field(default=None, foreign_key="source_tags.tag_id")
     available_on_farm: bool = False
-=======
     unit: str = "kg"
     cost_per_kg: float = 0
     stock_on_hand: float = 0
     source: Optional[str] = None
+    nutrients: Dict[str, float] = Field(default_factory=dict, sa_column=Column(JSON))
+    preferences: Dict[str, float] = Field(default_factory=dict, sa_column=Column(JSON))
+    cap: Optional[float] = None
+
+
+class Ingredient(SQLModel, table=True):
+    __tablename__ = "ingredients"
+    ingredient_id: Optional[int] = Field(default=None, primary_key=True)
+    name: str
+    cost_per_kg: float = 0
+    stock_on_hand: float = 0
     nutrients: Dict[str, float] = Field(default_factory=dict, sa_column=Column(JSON))
     preferences: Dict[str, float] = Field(default_factory=dict, sa_column=Column(JSON))
     cap: Optional[float] = None
@@ -96,6 +114,8 @@ class FeedIngredient(SQLModel, table=True):
     stock_on_hand: float = 0
     source_tag_id: Optional[int] = Field(default=None, foreign_key="source_tags.tag_id")
     available_on_farm: bool = False
+    nutrients: Dict[str, float] = Field(default_factory=dict, sa_column=Column(JSON))
+    cap: Optional[float] = None
 
 
 class SeasonalYield(SQLModel, table=True):
@@ -114,10 +134,6 @@ class ProcessingLossFactor(SQLModel, table=True):
     ingredient_id: Optional[int] = Field(default=None, foreign_key="feed_ingredients.ingredient_id")
     process: str
     loss_factor: float
-=======
-    source: Optional[str] = None
-    nutrients: Dict[str, float] = Field(default_factory=dict, sa_column=Column(JSON))
-    cap: Optional[float] = None
 
 
 class Nutrient(SQLModel, table=True):
@@ -145,7 +161,8 @@ class AdjustmentLog(SQLModel, table=True):
     previous_value: Optional[str] = None
     new_value: Optional[str] = None
     timestamp: datetime = Field(default_factory=datetime.utcnow)
-=======
+
+
 class PersonaRequirement(SQLModel, table=True):
     """Nutrient requirements for a given persona."""
 
