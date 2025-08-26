@@ -1,3 +1,13 @@
+
+"""Optimization utilities for menus and feed formulations."""
+
+from typing import Dict, List, Optional, Union
+
+try:  # pragma: no cover - optional dependency
+    from ortools.linear_solver import pywraplp
+except Exception:  # pragma: no cover
+    pywraplp = None
+
 """Optimization helpers for menu planning and fish feed formulation."""
 
 from typing import Dict, List, Optional
@@ -8,6 +18,7 @@ except Exception:  # pragma: no cover - fallback when ortools missing
     pywraplp = None  # type: ignore
 
 
+
 def optimize_menu(
     ingredients: List[Dict],
     requirements: Dict[str, float],
@@ -15,6 +26,8 @@ def optimize_menu(
     caps: Optional[Dict[str, float]] = None,
     inventory: Optional[Dict[str, float]] = None,
     les_client: Optional[object] = None,
+) -> Union[Dict[str, float], Dict[str, object]]:
+    """Return least-cost human menu meeting nutrient requirements."""
 ) -> Dict[str, float] | Dict[str, Dict[str, float]]:
     """Create a cost‑minimising meal plan that satisfies nutrient requirements.
 
@@ -79,12 +92,20 @@ def optimize_menu(
 
         solution = {name: var.solution_value() for name, var in variables.items()}
     else:
+        # Greedy fallback based on cost per nutrient unit
+        solution: Dict[str, float] = {ing["name"]: 0.0 for ing in ingredients}
         # Greedy fallback allocation based on adjusted cost per unit nutrient
         solution = {ing["name"]: 0.0 for ing in ingredients}
         for nutrient, minimum in requirements.items():
             remaining = minimum
             sorted_ings = sorted(
                 ingredients,
+                key=lambda ing: float("inf")
+                if ing["nutrients"].get(nutrient, 0) == 0
+                else (
+                    ing.get("cost", 0) - preferences.get(ing["name"], 0)
+                )
+                / ing["nutrients"].get(nutrient, 0),
                 key=lambda ing: (
                     float("inf")
                     if ing["nutrients"].get(nutrient, 0) == 0
@@ -109,6 +130,10 @@ def optimize_menu(
                 remaining -= take * contrib
                 if remaining <= 0:
                     break
+
+    if les_client:
+        return {"plan": solution, "kpis": les_client.run_simulation(solution)}
+
             if remaining > 0:  # pragma: no cover - defensive
                 raise ValueError(
                     "Unable to satisfy nutrient requirement without solver"
@@ -126,6 +151,9 @@ def optimize_feed(
     caps: Optional[Dict[str, float]] = None,
     inventory: Optional[Dict[str, float]] = None,
     les_client: Optional[object] = None,
+) -> Union[Dict[str, float], Dict[str, object]]:
+    """Return least-cost fish feed mix meeting nutrient requirements."""
+
 ) -> Dict[str, float] | Dict[str, Dict[str, float]]:
     """Formulate a least cost fish feed that satisfies nutrient requirements.
 
@@ -166,7 +194,9 @@ def optimize_feed(
 
         # minimise cost
         solver.Minimize(
-            solver.Sum(variables[ing["name"]] * ing.get("cost", 0) for ing in ingredients)
+            solver.Sum(
+                variables[ing["name"]] * ing.get("cost", 0) for ing in ingredients
+            )
         )
 
         # nutrient constraints
@@ -185,25 +215,40 @@ def optimize_feed(
 
         solution = {name: var.solution_value() for name, var in variables.items()}
     else:
+        solution: Dict[str, float] = {ing["name"]: 0.0 for ing in ingredients}
+
         # Greedy heuristic similar to optimise_menu but normalised to 1
         solution = {ing["name"]: 0.0 for ing in ingredients}
+
         for nutrient, minimum in requirements.items():
             remaining = minimum
             sorted_ings = sorted(
                 ingredients,
+
+                key=lambda ing: float("inf")
+                if ing["nutrients"].get(nutrient, 0) == 0
+                else ing.get("cost", 0) / ing["nutrients"].get(nutrient, 0),
+
                 key=lambda ing: (
                     float("inf")
                     if ing["nutrients"].get(nutrient, 0) == 0
                     else ing.get("cost", 0)
                     / ing["nutrients"].get(nutrient, 0)
                 ),
+
             )
             for ing in sorted_ings:
                 contrib = ing["nutrients"].get(nutrient, 0)
                 if contrib <= 0:
                     continue
                 name = ing["name"]
+
+                allowed = min(
+                    caps.get(name, float("inf")),
+                    inventory.get(name, float("inf")),
+                )
                 allowed = min(caps.get(name, 1.0), inventory.get(name, 1.0))
+
                 available = max(0.0, allowed - solution[name])
                 if available <= 0:
                     continue
@@ -212,6 +257,9 @@ def optimize_feed(
                 remaining -= take * contrib
                 if remaining <= 0:
                     break
+        total = sum(solution.values()) or 1.0
+        solution = {name: value / total for name, value in solution.items()}
+=
             if remaining > 0:  # pragma: no cover - defensive
                 raise ValueError(
                     "Unable to satisfy nutrient requirement without solver"
@@ -236,8 +284,8 @@ def optimize_feed(
         elif total > 1:
             solution = {n: v / total for n, v in solution.items()}
 
+
     if les_client:
-        kpis = les_client.run_simulation(solution)
-        return {"plan": solution, "kpis": kpis}
+        return {"plan": solution, "kpis": les_client.run_simulation(solution)}
     return solution
 
