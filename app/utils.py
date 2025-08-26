@@ -7,9 +7,6 @@ from typing import Dict, TYPE_CHECKING
 if TYPE_CHECKING:  # pragma: no cover - imported for type hints only
     from sqlmodel import Session
 
-from .database import get_feed_inputs, get_menu_inputs
-from .optimization import optimize_feed, optimize_menu
-
 
 def tan_load_check(protein_feed_g: float, biofilter_cap_g: float) -> tuple[float, bool]:
     """Evaluate if the biofilter can handle TAN generated from protein feed.
@@ -27,30 +24,40 @@ def tan_load_check(protein_feed_g: float, biofilter_cap_g: float) -> tuple[float
     return utilization_pct, utilization_pct <= 100
 
 
-def run_optimizations(session: "Session", persona: str) -> Dict[str, Dict[str, float]]:
-    """Run both menu and feed optimizations and aggregate the results."""
-
-
-from typing import Dict, TYPE_CHECKING
-
-if TYPE_CHECKING:  # pragma: no cover - imported for type hints only
-    from sqlmodel import Session
+# These callables are loaded lazily so that tests can monkeypatch them.
+get_menu_inputs = None
+optimize_menu = None
+get_feed_inputs = None
+optimize_feed = None
 
 
 def run_optimizations(session: "Session", persona: str) -> Dict[str, Dict[str, float]]:
     """Run both menu and feed optimizations and aggregate the results."""
 
-    try:  # Local imports keep optional dependencies optional
-        from sqlmodel import Session as SQLSession
-        from .database import get_feed_inputs, get_menu_inputs
-        from .optimization import optimize_feed, optimize_menu
-    except ImportError as exc:  # pragma: no cover - depends on optional package
-        raise ImportError(
-            "run_optimizations requires SQLModel and related optional dependencies"
-        ) from exc
+    global get_feed_inputs, get_menu_inputs, optimize_feed, optimize_menu
 
-    if not isinstance(session, SQLSession):
-        raise TypeError("session must be an instance of sqlmodel.Session")
+    if any(
+        func is None
+        for func in (get_menu_inputs, optimize_menu, get_feed_inputs, optimize_feed)
+    ):
+        try:  # Local imports keep optional dependencies optional
+            from .database import (
+                get_feed_inputs as _get_feed_inputs,
+                get_menu_inputs as _get_menu_inputs,
+            )
+            from .optimization import (
+                optimize_feed as _optimize_feed,
+                optimize_menu as _optimize_menu,
+            )
+        except ImportError as exc:  # pragma: no cover - depends on optional package
+            raise ImportError(
+                "run_optimizations requires SQLModel and related optional dependencies"
+            ) from exc
+
+        get_menu_inputs = _get_menu_inputs
+        optimize_menu = _optimize_menu
+        get_feed_inputs = _get_feed_inputs
+        optimize_feed = _optimize_feed
 
     menu_inputs = get_menu_inputs(session, persona)
     menu_solution = optimize_menu(*menu_inputs)
