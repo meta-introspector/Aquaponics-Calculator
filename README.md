@@ -8,6 +8,17 @@
 
 A high-level roadmap illustrating planned phases and data flow between the nutrient databases, optimizers and LES is available in [docs/roadmap.md](docs/roadmap.md).
 
+## 🚀 Installation
+
+1. Clone the repository.
+2. Install dependencies:
+   ```bash
+   pip install -r requirements.txt
+   ```
+3. Run the database tests to verify the setup:
+   ```bash
+   pytest tests/test_database.py
+   ```
 
 ---
 
