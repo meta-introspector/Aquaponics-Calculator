@@ -30,6 +30,28 @@ def tan_load_check(protein_feed_g: float, biofilter_cap_g: float) -> tuple[float
 def run_optimizations(session: "Session", persona: str) -> Dict[str, Dict[str, float]]:
     """Run both menu and feed optimizations and aggregate the results."""
 
+
+from typing import Dict, TYPE_CHECKING
+
+if TYPE_CHECKING:  # pragma: no cover - imported for type hints only
+    from sqlmodel import Session
+
+
+def run_optimizations(session: "Session", persona: str) -> Dict[str, Dict[str, float]]:
+    """Run both menu and feed optimizations and aggregate the results."""
+
+    try:  # Local imports keep optional dependencies optional
+        from sqlmodel import Session as SQLSession
+        from .database import get_feed_inputs, get_menu_inputs
+        from .optimization import optimize_feed, optimize_menu
+    except ImportError as exc:  # pragma: no cover - depends on optional package
+        raise ImportError(
+            "run_optimizations requires SQLModel and related optional dependencies"
+        ) from exc
+
+    if not isinstance(session, SQLSession):
+        raise TypeError("session must be an instance of sqlmodel.Session")
+
     menu_inputs = get_menu_inputs(session, persona)
     menu_solution = optimize_menu(*menu_inputs)
 
