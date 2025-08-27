@@ -1,7 +1,11 @@
-from datetime import datetime, date
+from datetime import date, datetime
 from typing import Dict, Optional
-from sqlmodel import SQLModel, Field
+
+from sqlmodel import Field, SQLModel
 from sqlalchemy import Column, JSON
+
+
+# Species and stock management
 
 
 class Species(SQLModel, table=True):
@@ -19,6 +23,45 @@ class StockBatch(SQLModel, table=True):
     expected_harvest_date: Optional[date] = None
     expected_yield_kg: Optional[float] = None
     yield_std_kg: Optional[float] = None
+
+
+class FeedLog(SQLModel, table=True):
+    __tablename__ = "feed_logs"
+    feed_log_id: Optional[int] = Field(default=None, primary_key=True)
+    batch_id: int = Field(foreign_key="stock_batches.batch_id")
+    amount_g: float
+    timestamp: datetime = Field(default_factory=datetime.utcnow)
+
+
+class GrowthRecord(SQLModel, table=True):
+    __tablename__ = "growth_records"
+    record_id: Optional[int] = Field(default=None, primary_key=True)
+    batch_id: int = Field(foreign_key="stock_batches.batch_id")
+    weight_avg_g: float
+    timestamp: datetime = Field(default_factory=datetime.utcnow)
+
+
+class YieldForecast(SQLModel, table=True):
+    __tablename__ = "yield_forecasts"
+    forecast_id: Optional[int] = Field(default=None, primary_key=True)
+    batch_id: int = Field(foreign_key="stock_batches.batch_id")
+    forecast_time: datetime = Field(default_factory=datetime.utcnow)
+    expected_harvest_date: Optional[date] = None
+    expected_yield_kg: Optional[float] = None
+    yield_std_kg: Optional[float] = None
+
+
+class AdjustmentLog(SQLModel, table=True):
+    __tablename__ = "adjustment_logs"
+    adjustment_id: Optional[int] = Field(default=None, primary_key=True)
+    batch_id: int = Field(foreign_key="stock_batches.batch_id")
+    field_name: str
+    previous_value: Optional[str] = None
+    new_value: Optional[str] = None
+    timestamp: datetime = Field(default_factory=datetime.utcnow)
+
+
+# Water quality monitoring
 
 
 class WaterTarget(SQLModel, table=True):
@@ -39,22 +82,6 @@ class WaterReading(SQLModel, table=True):
     location: Optional[str] = None
 
 
-class FeedLog(SQLModel, table=True):
-    __tablename__ = "feed_logs"
-    feed_log_id: Optional[int] = Field(default=None, primary_key=True)
-    batch_id: int = Field(foreign_key="stock_batches.batch_id")
-    amount_g: float
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
-
-
-class GrowthRecord(SQLModel, table=True):
-    __tablename__ = "growth_records"
-    record_id: Optional[int] = Field(default=None, primary_key=True)
-    batch_id: int = Field(foreign_key="stock_batches.batch_id")
-    weight_avg_g: float
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
-
-
 class EventLog(SQLModel, table=True):
     __tablename__ = "event_logs"
     event_id: Optional[int] = Field(default=None, primary_key=True)
@@ -63,12 +90,16 @@ class EventLog(SQLModel, table=True):
     timestamp: datetime = Field(default_factory=datetime.utcnow)
 
 
+# Inventory and ingredients
+
+
 class SourceTag(SQLModel, table=True):
     __tablename__ = "source_tags"
     tag_id: Optional[int] = Field(default=None, primary_key=True)
     name: str
     on_farm: bool = False
     description: Optional[str] = None
+
 
 class Ingredient(SQLModel, table=True):
     __tablename__ = "ingredients"
@@ -80,17 +111,6 @@ class Ingredient(SQLModel, table=True):
     cost_per_kg: float = 0
     stock_on_hand: float = 0
     source: Optional[str] = None
-    nutrients: Dict[str, float] = Field(default_factory=dict, sa_column=Column(JSON))
-    preferences: Dict[str, float] = Field(default_factory=dict, sa_column=Column(JSON))
-    cap: Optional[float] = None
-
-
-class Ingredient(SQLModel, table=True):
-    __tablename__ = "ingredients"
-    ingredient_id: Optional[int] = Field(default=None, primary_key=True)
-    name: str
-    cost_per_kg: float = 0
-    stock_on_hand: float = 0
     nutrients: Dict[str, float] = Field(default_factory=dict, sa_column=Column(JSON))
     preferences: Dict[str, float] = Field(default_factory=dict, sa_column=Column(JSON))
     cap: Optional[float] = None
@@ -144,31 +164,14 @@ class ProcessingLossFactor(SQLModel, table=True):
     loss_factor: float
 
 
+# Nutrient requirements and optimization
+
+
 class Nutrient(SQLModel, table=True):
     __tablename__ = "nutrients"
     nutrient_id: Optional[int] = Field(default=None, primary_key=True)
     name: str
     unit: str
-
-
-class YieldForecast(SQLModel, table=True):
-    __tablename__ = "yield_forecasts"
-    forecast_id: Optional[int] = Field(default=None, primary_key=True)
-    batch_id: int = Field(foreign_key="stock_batches.batch_id")
-    forecast_time: datetime = Field(default_factory=datetime.utcnow)
-    expected_harvest_date: Optional[date] = None
-    expected_yield_kg: Optional[float] = None
-    yield_std_kg: Optional[float] = None
-
-
-class AdjustmentLog(SQLModel, table=True):
-    __tablename__ = "adjustment_logs"
-    adjustment_id: Optional[int] = Field(default=None, primary_key=True)
-    batch_id: int = Field(foreign_key="stock_batches.batch_id")
-    field_name: str
-    previous_value: Optional[str] = None
-    new_value: Optional[str] = None
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
 
 
 class PersonaRequirement(SQLModel, table=True):
@@ -188,3 +191,4 @@ class FeedRequirement(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     nutrient: str
     amount: float
+
