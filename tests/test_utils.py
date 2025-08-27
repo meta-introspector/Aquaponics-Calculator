@@ -1,22 +1,4 @@
-import os
-import sys
-import types
-
 import pytest
-
-# Ensure the application package is importable when tests are run directly.
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
-
-# Stub out modules with syntax errors so app.utils can be imported.
-database_stub = types.ModuleType("app.database")
-database_stub.get_menu_inputs = lambda *args, **kwargs: ([], {})
-database_stub.get_feed_inputs = lambda *args, **kwargs: ([], {})
-optimization_stub = types.ModuleType("app.optimization")
-optimization_stub.optimize_menu = lambda *args, **kwargs: {}
-optimization_stub.optimize_feed = lambda *args, **kwargs: {}
-
-sys.modules.setdefault("app.database", database_stub)
-sys.modules.setdefault("app.optimization", optimization_stub)
 
 from app.utils import run_optimizations, tan_load_check
 
