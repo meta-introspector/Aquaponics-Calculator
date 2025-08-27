@@ -1,4 +1,6 @@
-from aquaponics.alerts import check_threshold
+import pytest
+from aquaponics.alerts import check_threshold, calculate_warn_range
+
 
 def test_check_threshold_levels():
     critical = check_threshold("pH", 9, 6, 8)
@@ -7,17 +9,6 @@ def test_check_threshold_levels():
     assert warning.severity == "warning"
     normal = check_threshold("pH", 7.5, 7, 8)
     assert normal.severity == "normal"
-
-
-import sys
-from pathlib import Path
-
-import pytest
-
-# Ensure project root is on the import path
-sys.path.append(str(Path(__file__).resolve().parents[1]))
-
-from aquaponics.alerts import calculate_warn_range
 
 
 def test_warn_pct_out_of_bounds():
