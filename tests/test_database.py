@@ -1,55 +1,11 @@
-import sys
-import types
-from typing import Dict, Optional
+from sqlmodel import Session, SQLModel, create_engine
 
-from sqlalchemy import Column, JSON
-from sqlmodel import Field, Session, SQLModel, create_engine
-
-
-class Ingredient(SQLModel, table=True):
-    __tablename__ = "ingredients"
-    ingredient_id: Optional[int] = Field(default=None, primary_key=True)
-    name: str
-    cost_per_kg: float = 0
-    stock_on_hand: float = 0
-    nutrients: Dict[str, float] = Field(default_factory=dict, sa_column=Column(JSON))
-    preferences: Dict[str, float] = Field(default_factory=dict, sa_column=Column(JSON))
-    cap: Optional[float] = None
-
-
-class PersonaRequirement(SQLModel, table=True):
-    __tablename__ = "persona_requirements"
-    id: Optional[int] = Field(default=None, primary_key=True)
-    persona: str
-    nutrient: str
-    amount: float
-
-
-class FeedIngredient(SQLModel, table=True):
-    __tablename__ = "feed_ingredients"
-    ingredient_id: Optional[int] = Field(default=None, primary_key=True)
-    name: str
-    cost_per_kg: float = 0
-    stock_on_hand: float = 0
-    nutrients: Dict[str, float] = Field(default_factory=dict, sa_column=Column(JSON))
-    cap: Optional[float] = None
-
-
-class FeedRequirement(SQLModel, table=True):
-    __tablename__ = "feed_requirements"
-    id: Optional[int] = Field(default=None, primary_key=True)
-    nutrient: str
-    amount: float
-
-
-# Inject a fake `app.models` module so database functions can import it
-fake_models = types.ModuleType("app.models")
-fake_models.Ingredient = Ingredient
-fake_models.PersonaRequirement = PersonaRequirement
-fake_models.FeedIngredient = FeedIngredient
-fake_models.FeedRequirement = FeedRequirement
-sys.modules.setdefault("app.models", fake_models)
-
+from app.models import (
+    FeedIngredient,
+    FeedRequirement,
+    Ingredient,
+    PersonaRequirement,
+)
 from app.database import get_menu_inputs, get_feed_inputs
 
 
